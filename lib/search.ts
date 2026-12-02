@@ -3,7 +3,7 @@
  * No LLM or embeddings: alias maps + keyword scoring only.
  */
 import { getAllOpportunities } from "./opportunities";
-import { SURVIVOR_REFERRAL, opportunityUrl } from "./site";
+import { CASH_NOTE, SURVIVOR_REFERRAL, opportunityUrl } from "./site";
 import {
   DISASTERS,
   WAY_LABELS,
@@ -21,7 +21,15 @@ export type SearchInput = {
   limit?: number;
 };
 
-export type SearchHit = Opportunity & { url: string };
+/** How closely a listing matches the requested location. */
+export type LocationMatch = "town" | "county" | "region" | "state" | null;
+
+export type SearchHit = Opportunity & {
+  url: string;
+  locationMatch: LocationMatch;
+  /** e.g. "Requires adults 18+" when the user mentioned a minor. */
+  warnings?: string[];
+};
 
 export type SearchOutput = {
   results: SearchHit[];
@@ -36,10 +44,14 @@ export type SearchOutput = {
   interpreted: {
     location?: string;
     locationRecognized: boolean;
+    /** "local" = a town or county was named; "region"/"state" = broader. */
+    locationLevel: "local" | "region" | "state" | null;
     locationMatches: number | null;
     waysToHelp: WayToHelp[];
     disaster?: Disaster;
     remoteOnly: boolean;
+    supplyIntent: boolean;
+    minorMentioned: boolean;
     keywords: string[];
   };
 };
@@ -117,6 +129,14 @@ function countyIndex(): Map<string, string> {
   const m = new Map<string, string>();
   for (const o of getAllOpportunities()) for (const c of o.counties) m.set(c.toLowerCase(), o.state);
   return m;
+}
+
+/** Human label for the region a listing is in, e.g. "western NC". */
+export function regionLabel(o: Pick<Opportunity, "state">): string {
+  if (o.state === "NC") return "western NC";
+  if (o.state === "FL") return "the Florida Panhandle";
+  if (o.state === "TX") return "the San Angelo area";
+  return o.state;
 }
 
 function listingRegions(o: Opportunity): string[] {
@@ -326,6 +346,53 @@ const NON_PLACE = new Set([
   "november", "december", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
 ]);
 
+/** Giving physical goods: a giving verb followed by a goods noun. */
+const SUPPLY_INTENT =
+  /\b(?:send|ship|mail|donate|give|bring|drop off|collect|deliver)\b[^.?!]*\b(?:clothes|clothing|water|food|blankets?|diapers|supplies|goods|items|canned|toiletries|hygiene)\b/;
+const SUPPLY_WORDS_RE =
+  /\b(?:send|ship|shipping|mail|donate|give|bring|drop off|collect|deliver|clothes|clothing|water|food|blankets?|diapers|supplies|goods|items|canned|toiletries|hygiene)\b/gi;
+
+/** Mentions of someone under 18. */
+const MINOR_RE =
+  /\b(?:(?:1[0-7]|[1-9])\s*-?\s*(?:years?|yrs?|yo)(?:\s*-?\s*old)?|aged?\s+(?:1[0-7]|[1-9])|teens?|teenagers?|kids?|child|children|minors?|my\s+(?:son|daughter)|high\s+school(?:ers?)?|youth\s+group)\b/i;
+const ADULT_ONLY = /18\s*\+|adults?\s+only|18\s+or\s+older|age\s+18/i;
+
+/** Extra words that follow "in/near/from" but are not places. */
+const NOT_A_PLACE = new Set([
+  "person", "general", "particular", "order", "addition", "case", "mind", "touch", "advance", "kind", "return",
+  "charge", "line", "need", "nursing", "medicine", "law", "accounting", "tech", "education", "teaching",
+  "healthcare", "logistics", "the", "a", "an", "my", "our", "your", "this", "that", "any", "some",
+]);
+
+function isNonPlaceWord(w: string): boolean {
+  return (
+    STOPWORDS.has(w) || NON_PLACE.has(w) || NOT_A_PLACE.has(w) || Boolean(WAY_WORDS[w]) ||
+    Boolean(SKILL_WORDS[w]) || Boolean(DISASTER_WORDS[w]) || /^\d/.test(w)
+  );
+}
+
+/**
+ * Unknown place after "in / near / around / from", any case: "lawyer in queens",
+ * "volunteer in Brooklyn, NY" → "Brooklyn, NY". Returns null if none.
+ */
+function unknownPlace(text: string): string | null {
+  const re = /\b(?:in|near|around|from)\s+([a-z][\w'.-]*(?:\s+[a-z][\w'.-]*){0,2})(\s*,\s*[a-z]{2}\b)?/gi;
+  for (const m of text.matchAll(re)) {
+    const words = m[1].split(/\s+/);
+    const kept: string[] = [];
+    for (const w of words) {
+      const lw = w.toLowerCase().replace(/[.,']+$/, "");
+      if (isNonPlaceWord(lw) || PLACES[lw] || STATES[lw]) break;
+      kept.push(w.replace(/[.,]+$/, ""));
+    }
+    if (!kept.length) continue;
+    const code = m[2]?.replace(/[\s,]/g, "").toUpperCase();
+    const suffix = code && kept.length === words.length && STATE_CODES.has(code) ? `, ${code}` : "";
+    return kept.join(" ") + suffix;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Search
 // ---------------------------------------------------------------------------
@@ -333,7 +400,7 @@ const NON_PLACE = new Set([
 export function searchOpportunities(input: SearchInput, opts: { ref?: string } = {}): SearchOutput {
   const all = getAllOpportunities();
   const limit = Math.max(1, Math.min(MAX_LIMIT, Math.floor(input.limit ?? DEFAULT_LIMIT)));
-  const ways = (input.waysToHelp ?? []).filter(Boolean);
+  let ways = (input.waysToHelp ?? []).filter(Boolean);
   let disaster = normalizeDisaster(input.disaster);
   let remoteOnly = Boolean(input.remoteOnly);
   let query = (input.query ?? "").trim();
@@ -348,10 +415,13 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
       interpreted: {
         location: input.location?.trim() || undefined,
         locationRecognized: false,
+        locationLevel: null,
         locationMatches: null,
         waysToHelp: ways,
         disaster,
         remoteOnly,
+        supplyIntent: false,
+        minorMentioned: false,
         keywords: [],
       },
     };
@@ -373,30 +443,51 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
     if (named.size === 1) disaster = [...named][0];
   }
 
+  // ---- giving physical goods ("send clothes and water") → donate-supplies intent
+  let supplyIntent = false;
+  if (query && !ways.length && SUPPLY_INTENT.test(query.toLowerCase())) {
+    supplyIntent = true;
+    ways = ["donate_supplies"];
+    query = query.replace(SUPPLY_WORDS_RE, " ");
+  }
+
+  // ---- a minor mentioned ("my 15 year old") → flag 18+ listings, never drop them
+  const minorMentioned = Boolean(query) && MINOR_RE.test(query);
+  if (minorMentioned) query = query.replace(new RegExp(MINOR_RE.source, "gi"), " ");
+
   // ---- location: explicit field, or extracted from the free-text query
   let loc: ParsedLocation | null = null;
   if (input.location?.trim()) {
     loc = parseLocation(input.location, false);
-    if (!loc.recognized) loc.raw = input.location.trim();
+    loc.raw = input.location.trim();
   } else if (query) {
     const fromQuery = parseLocation(query, true);
-    if (fromQuery.recognized) {
+    const unknown = unknownPlace(query);
+    if (fromQuery.specific) {
       loc = fromQuery;
-      loc.raw = fromQuery.consumed[0] ?? query;
-    } else {
-      // "lawyer in Queens" → capitalised place after in/near/around we don't know
-      const m = query.match(/\b(?:in|near|around|from)\s+((?:[A-Z][\w'.-]*)(?:[ ,]+[A-Z][\w'.-]*)*)/);
-      if (m && !NON_PLACE.has(m[1].split(/[ ,]+/)[0].toLowerCase())) {
-        loc = emptyLocation(m[1].replace(/[ ,]+$/, ""));
-        query = query.replace(m[0], " ");
-      }
+      loc.raw = originalSlice(query, fromQuery.consumed[0]);
+    } else if (fromQuery.recognized) {
+      // Only a state was recognised. Keep "Brooklyn, NY" whole if a town precedes it.
+      loc = fromQuery;
+      loc.raw = unknown && /, [A-Z]{2}$/.test(unknown) ? unknown : originalSlice(query, fromQuery.consumed[0]);
+    } else if (unknown) {
+      loc = emptyLocation(unknown);
     }
-    if (loc?.recognized) {
+    if (loc) {
       let q = ` ${query.toLowerCase()} `;
-      for (const phrase of loc.consumed) q = q.replace(new RegExp(`(^|[^a-z])${phrase}([^a-z]|$)`, "g"), " ");
+      const phrases = [...loc.consumed];
+      if (unknown) phrases.push(unknown.toLowerCase().replace(/, [a-z]{2}$/, ""));
+      for (const phrase of phrases) q = q.replace(new RegExp(`(^|[^a-z])${escapeRe(phrase)}([^a-z]|$)`, "g"), " ");
       query = q;
     }
   }
+  const locationLevel: SearchOutput["interpreted"]["locationLevel"] = !loc
+    ? null
+    : loc.counties.size || loc.towns.size || (!loc.recognized && loc.raw)
+      ? "local"
+      : loc.specific
+        ? "region"
+        : "state";
 
   // ---- keywords
   const tokens = tokenize(query);
@@ -443,40 +534,66 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
     return { o, loc: loc ? locationScore(o, loc) : 0, strong, q: strong + weak };
   });
 
+  const byRank = (a: Scored, b: Scored) =>
+    b.loc * 2 + b.q - (a.loc * 2 + a.q) || b.loc - a.loc || a.o.id.localeCompare(b.o.id);
+
   let matches = scored;
   if (strongKeywords.length) matches = matches.filter((s) => s.strong > 0);
-  const queryMatches = matches.length;
   if (loc) matches = matches.filter((s) => s.loc > 0);
+  matches.sort(byRank);
 
-  matches.sort((a, b) => b.loc * 2 + b.q - (a.loc * 2 + a.q) || b.loc - a.loc || a.o.id.localeCompare(b.o.id));
-
-  const toHit = (o: Opportunity): SearchHit => ({ ...o, url: opportunityUrl(o.id, opts.ref) });
+  const toHit = (o: Opportunity, locScore = 0): SearchHit => {
+    const hit: SearchHit = { ...o, url: opportunityUrl(o.id, opts.ref), locationMatch: loc ? LOCATION_LEVELS[locScore] : null };
+    if (minorMentioned && o.requirements.some((r) => ADULT_ONLY.test(r))) hit.warnings = ["Requires adults 18+"];
+    return hit;
+  };
 
   const out: SearchOutput = {
-    results: matches.slice(0, limit).map((s) => toHit(s.o)),
+    results: matches.slice(0, limit).map((s) => toHit(s.o, s.loc)),
     total: matches.length,
     interpreted: {
       location: loc?.raw,
       locationRecognized: loc ? loc.recognized : false,
+      locationLevel,
       locationMatches: loc ? scored.filter((s) => s.loc > 0).length : null,
       waysToHelp: ways,
       disaster,
       remoteOnly,
+      supplyIntent,
+      minorMentioned,
       keywords,
     },
   };
 
   if (out.total > 0) return out;
 
-  // ---- honest empty states
-  const locationMiss = loc !== null && scored.every((s) => s.loc === 0);
-  if (locationMiss && loc) {
-    const alternatives = filtered
-      .filter((o) => o.remoteFriendly)
-      .sort((a, b) => Number(b.waysToHelp.includes("volunteer_remote")) - Number(a.waysToHelp.includes("volunteer_remote")) || a.id.localeCompare(b.id))
+  // ---- honest empty states. "alternatives" are never presented as matches.
+  const inLocation = loc ? scored.filter((s) => s.loc > 0) : scored;
+  const remoteAlternatives = () =>
+    scored
+      .filter((s) => s.o.remoteFriendly)
+      .sort((a, b) => Number(b.o.waysToHelp.includes("volunteer_remote")) - Number(a.o.waysToHelp.includes("volunteer_remote")) || a.o.id.localeCompare(b.o.id))
       .slice(0, limit)
-      .map(toHit);
-    const unmatchedSkill = strongKeywords.length && queryMatches === 0 ? ` No listing mentions "${strongKeywords.join(" ")}" specifically.` : "";
+      .map((s) => toHit(s.o, s.loc));
+
+  // 1. supplies: nothing verified; offer money donations in the same area instead
+  if (ways.length === 1 && ways[0] === "donate_supplies") {
+    const money = all
+      .filter((o) => o.waysToHelp.includes("donate_money") && (!disaster || o.disaster === disaster))
+      .map((o) => ({ o, l: loc ? locationScore(o, loc) : 0 }));
+    const local = loc ? money.filter((m) => m.l > 0) : [];
+    const pool = (local.length ? local : money).sort((a, b) => b.l - a.l || a.o.id.localeCompare(b.o.id));
+    out.alternatives = pool.slice(0, limit).map((m) => toHit(m.o, m.l));
+    out.suggestion =
+      `No verified supply requests right now. Organizations often prefer cash; confirm before shipping anything. ${CASH_NOTE} ` +
+      `"alternatives" lists money-donation options${local.length && loc ? ` in ${loc.raw}'s area` : ""} instead. They are not supply requests.`;
+    return out;
+  }
+
+  // 2. the location has no listings at all
+  if (loc && inLocation.length === 0) {
+    const alternatives = remoteAlternatives();
+    const unmatchedSkill = strongKeywords.length && !scored.some((s) => s.strong > 0) ? ` ${noListingAsksFor(strongKeywords)}.` : "";
     out.suggestion =
       `Relief Index has no published listings near "${loc.raw}". V0 covers only Hurricane Helene (western North Carolina), Hurricane Isaias (Florida Panhandle) and the Texas floods (San Angelo).${unmatchedSkill} ` +
       (alternatives.length
@@ -486,10 +603,18 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
     return out;
   }
 
-  if (ways.length === 1 && ways[0] === "donate_supplies") {
-    out.suggestion =
-      "No verified supply requests right now. Organizations often prefer cash; confirm before shipping anything. Try 'donate_money' instead.";
-    return out;
+  // 3. the location has listings, but none ask for this skill
+  if (strongKeywords.length) {
+    const alternatives = loc
+      ? [...inLocation].sort(byRank).slice(0, limit).map((s) => toHit(s.o, s.loc))
+      : remoteAlternatives();
+    if (alternatives.length) {
+      out.alternatives = alternatives;
+      out.suggestion = loc
+        ? `${noListingAsksFor(strongKeywords)}; these are other ways to help in ${loc.raw} (in "alternatives", not matches). Try fewer keywords for a broader search.`
+        : `${noListingAsksFor(strongKeywords)}; these are ways to help from anywhere (in "alternatives", not matches). Try fewer keywords for a broader search.`;
+      return out;
+    }
   }
 
   const parts: string[] = [];
@@ -499,4 +624,29 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
   if (remoteOnly) parts.push("remote-friendly only");
   out.suggestion = `No published listings match this search (${parts.join("; ") || "no criteria"}). Try fewer keywords, a broader location (a state rather than a town), or removing filters. Relief Index does not invent listings to fill gaps.`;
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers for intents and empty states
+// ---------------------------------------------------------------------------
+
+const LOCATION_LEVELS: Record<number, LocationMatch> = { 0: null, 1: "state", 2: "region", 3: "county", 4: "town" };
+
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** The phrase as the user typed it (keeps their capitalisation). */
+function originalSlice(text: string, lowerPhrase: string | undefined): string {
+  if (!lowerPhrase) return text;
+  const m = text.match(new RegExp(`(?:^|[^a-z])(${escapeRe(lowerPhrase)})(?:[^a-z]|$)`, "i"));
+  return m ? m[1] : lowerPhrase;
+}
+
+/** "No listing asks for nurses specifically" / "No listing mentions "x y" specifically". */
+function noListingAsksFor(words: string[]): string {
+  if (words.length === 1 && /(?:er|or|ist|ian|nurse|medic|ant|ent|tech)$/.test(words[0])) {
+    return `No listing asks for ${words[0]}s specifically`;
+  }
+  return `No listing mentions "${words.join(" ")}" specifically`;
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import OpportunityCard, { shortArea } from "@/components/OpportunityCard";
 import StatusBadge from "@/components/StatusBadge";
 import { getOpportunity } from "@/lib/opportunities";
-import { searchOpportunities } from "@/lib/search";
+import { regionLabel, searchOpportunities, type SearchHit, type SearchOutput } from "@/lib/search";
 import { CASH_NOTE, SURVIVOR_REFERRAL } from "@/lib/site";
 import { DISASTERS, DISASTER_SHORT, WAYS_TO_HELP, WAY_LABELS, type WayToHelp } from "@/lib/types";
 
@@ -17,6 +17,36 @@ function hrefWith(sp: SP, patch: Record<string, string | undefined>): string {
   }
   const s = p.toString();
   return `/${s ? `?${s}` : ""}#explore`;
+}
+
+/** Website wording for search suggestions (they are written for MCP clients). */
+function siteSuggestion(text: string): string {
+  return text
+    .replace(/ \(in "alternatives", not matches\)/, " (shown below, not as matches)")
+    .replace(/"alternatives" lists/g, "below are");
+}
+
+function alternativesHeading(res: SearchOutput): string {
+  const i = res.interpreted;
+  if (i.waysToHelp.includes("donate_supplies")) return "Donate money instead — these are not supply requests";
+  if (i.location && i.locationMatches) return `Other ways to help in ${i.location} — not matched to your search`;
+  return "Not local — ways to help from anywhere";
+}
+
+/** When a town or county was named, split nearby matches from region-only ones. */
+function groupByCloseness(res: SearchOutput): { heading?: string; items: SearchHit[] }[] {
+  if (res.interpreted.locationLevel !== "local") return [{ items: res.results }];
+  const near = res.results.filter((o) => o.locationMatch === "town" || o.locationMatch === "county");
+  const groups: { heading?: string; items: SearchHit[] }[] = [];
+  if (near.length) groups.push({ heading: `In or near ${res.interpreted.location}`, items: near });
+  const elsewhere = new Map<string, SearchHit[]>();
+  for (const o of res.results) {
+    if (near.includes(o)) continue;
+    const label = regionLabel(o);
+    elsewhere.set(label, [...(elsewhere.get(label) ?? []), o]);
+  }
+  for (const [label, items] of elsewhere) groups.push({ heading: `Elsewhere in ${label}`, items });
+  return groups;
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<SP> }) {
@@ -153,9 +183,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
         </div>
 
         {res.total > 0 ? (
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {res.results.map((o) => <OpportunityCard key={o.id} o={o} />)}
-          </ul>
+          groupByCloseness(res).map((g) => (
+            <div key={g.heading ?? "all"} className="mt-4">
+              {g.heading && <h3 className="mb-3 mt-6 text-lg font-semibold text-navy">{g.heading}</h3>}
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {g.items.map((o) => <OpportunityCard key={o.id} o={o} />)}
+              </ul>
+            </div>
+          ))
         ) : (
           <div className="mt-4 rounded-2xl border border-amber-line bg-amber-panel p-5">
             {res.audience === "survivor" ? (
@@ -163,7 +198,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
                 <p className="font-semibold text-navy">It sounds like you may need help yourself.</p>
                 <p className="mt-1 text-sm text-navy">{SURVIVOR_REFERRAL}</p>
               </>
-            ) : way === "donate_supplies" ? (
+            ) : res.interpreted.waysToHelp.includes("donate_supplies") ? (
               <>
                 <p className="font-semibold text-navy">No verified supply requests right now. Organizations often prefer cash; confirm before shipping anything.</p>
                 <p className="mt-1 text-sm text-muted">{CASH_NOTE} <Link className="font-semibold text-teal underline" href={hrefWith(sp, { way: "donate_money" })}>See donation options →</Link></p>
@@ -171,7 +206,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
             ) : (
               <>
                 <p className="font-semibold text-navy">No published listings match this search.</p>
-                {res.suggestion && <p className="mt-1 text-sm text-muted">{res.suggestion.replace(/"alternatives" lists/, "below are")}</p>}
+                {res.suggestion && <p className="mt-1 text-sm text-muted">{siteSuggestion(res.suggestion)}</p>}
                 <p className="mt-2 text-sm"><Link href="/#explore" className="font-semibold text-teal underline">Show all listings</Link></p>
               </>
             )}
@@ -180,7 +215,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
 
         {res.alternatives && res.alternatives.length > 0 && (
           <div className="mt-8">
-            <h3 className="text-lg font-semibold text-navy">Not local — ways to help from anywhere</h3>
+            <h3 className="text-lg font-semibold text-navy">{alternativesHeading(res)}</h3>
             <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {res.alternatives.map((o) => <OpportunityCard key={o.id} o={o} />)}
             </ul>

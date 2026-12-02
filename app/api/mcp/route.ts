@@ -1,7 +1,7 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { getAllOpportunities, getCoverage, getOpportunity, sourceDomain } from "@/lib/opportunities";
-import { searchOpportunities, MAX_LIMIT } from "@/lib/search";
+import { searchOpportunities, MAX_LIMIT, type SearchHit } from "@/lib/search";
 import { CAVEAT, CASH_NOTE, NO_SELF_DEPLOY, getSiteUrl, opportunityUrl } from "@/lib/site";
 import { DISASTERS, STATUS_LABELS, WAYS_TO_HELP, WAY_LABELS, type Opportunity } from "@/lib/types";
 
@@ -12,11 +12,13 @@ const INSTRUCTIONS = `Relief Index is a curated, source-linked index of publishe
 How to present results:
 - Show each listing as a short card: title, organization, area, way to help, key requirements, and the Relief Index link (the "url" field) — the user continues there.
 - Always keep the caveat: listings are published claims, availability is NOT confirmed. Tell the user to confirm with the organization's original notice before traveling, donating or volunteering. Never encourage self-deployment.
+- Each result has "locationMatch": "town" or "county" means it is in the place the user named; "region" means it is elsewhere in the same region (e.g. elsewhere in western NC, possibly an hour or more away) — say so explicitly; "state" means only the state matched.
+- If a result has "warnings" (e.g. "Requires adults 18+"), show the warning next to that result.
 - Never invent, pad or merge listings. If results are empty, say so honestly and relay the "suggestion". "alternatives" are remote-friendly options that are not local — label them that way.
 - This index is for helpers. If the user is a survivor seeking aid, do not use these tools; direct them to 211 (call or text 211), FEMA (disasterassistance.gov, 1-800-621-3362) or local emergency services (911 in an emergency).`;
 
 /** Public shape of a listing in tool output. */
-function toResult(o: Opportunity) {
+function toResult(o: Opportunity & Partial<Pick<SearchHit, "locationMatch" | "warnings">>) {
   return {
     id: o.id,
     title: o.title,
@@ -32,6 +34,8 @@ function toResult(o: Opportunity) {
     viaAggregator: o.viaAggregator,
     sourceLastReviewed: o.sourceLastReviewed,
     url: opportunityUrl(o.id, REF),
+    locationMatch: o.locationMatch ?? null,
+    ...(o.warnings?.length ? { warnings: o.warnings } : {}),
   };
 }
 

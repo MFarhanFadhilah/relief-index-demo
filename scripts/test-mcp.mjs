@@ -86,6 +86,21 @@ check("P1 survivor → audience survivor, 0 results, referral, no alternatives",
 r = data(await call("search", { query: "I lost my house in Helene and need food and shelter" }));
 check("P1 survivor via ChatGPT search → empty results + referral", r.results.length === 0 && r.audience === "survivor" && /211/.test(r.message ?? ""));
 
+// ---- P2 review fixes
+r = data(await call("search_opportunities", { location: "Boone", ways_to_help: ["volunteer_onsite"], limit: 20 }));
+check("P2 Boone: ri-005 locationMatch county, others region", r.results.find((x) => x.id === "ri-005")?.locationMatch === "county" && r.results.filter((x) => x.id !== "ri-005").every((x) => x.locationMatch === "region"));
+r = data(await call("search_opportunities", { query: "lawyer in queens" }));
+check("P2 lowercase 'lawyer in queens' → location miss + alternatives", r.total === 0 && /near "queens"/i.test(r.suggestion ?? "") && r.alternatives?.length > 0);
+r = data(await call("search_opportunities", { query: "volunteer in Brooklyn, NY" }));
+check("P2 'Brooklyn, NY' kept whole", (r.suggestion ?? "").includes('near "Brooklyn, NY"'));
+r = data(await call("search_opportunities", { query: "nurse", location: "Florida" }));
+check("P2 nurse + Florida → 0 results, 4 labelled alternatives", r.total === 0 && r.alternatives?.length === 4 && /nurses specifically/.test(r.suggestion ?? ""));
+r = data(await call("search_opportunities", { query: "I want to send clothes and water to Asheville" }));
+check("P2 supply intent → supply empty state + money alternatives", r.total === 0 && /No verified supply requests/.test(r.suggestion ?? "") && r.alternatives?.every((x) => x.waysToHelp.includes("donate_money")));
+r = data(await call("search_opportunities", { query: "my 15 year old wants to volunteer in San Angelo" }));
+check("P2 minor → ri-019 carries 'Requires adults 18+' warning", r.results.find((x) => x.id === "ri-019")?.warnings?.[0] === "Requires adults 18+");
+check("P2 instructions/tool text mention locationMatch", (client.getInstructions?.() ?? "").includes("locationMatch"));
+
 const bad = await call("search_opportunities", { ways_to_help: ["teleport"] }).catch((e) => ({ thrown: e }));
 check("invalid enum is rejected", Boolean(bad.thrown) || bad.isError === true);
 

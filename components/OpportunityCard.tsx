@@ -6,7 +6,7 @@ export function shortArea(o: Opportunity): string {
   return o.area.replace(/ Count(y|ies)/, " Co.");
 }
 
-export default function OpportunityCard({ o }: { o: Opportunity }) {
+export default function OpportunityCard({ o }: { o: Opportunity & { warnings?: string[] } }) {
   return (
     <li className="list-none">
       <Link
@@ -18,6 +18,11 @@ export default function OpportunityCard({ o }: { o: Opportunity }) {
         </p>
         <h3 className="text-lg font-semibold leading-snug text-navy group-hover:text-teal-dark">{o.title}</h3>
         <p className="line-clamp-2 text-sm text-muted">{o.summary}</p>
+        {o.warnings?.map((w) => (
+          <p key={w} className="rounded-lg border border-amber-line bg-amber-panel px-2.5 py-1 text-xs font-semibold text-amber-ink">
+            <span aria-hidden="true">⚠︎ </span>{w}
+          </p>
+        ))}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
           <span className="text-sm font-medium text-navy">{o.organization}</span>
           <StatusBadge status={o.activeStatus} />

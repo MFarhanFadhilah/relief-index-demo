@@ -175,3 +175,85 @@ describe("P1: natural-language precision", () => {
     expect(searchOpportunities({ query: "volunteer in December" }).suggestion ?? "").not.toMatch(/near "December"/);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Review fixes: P2
+// ---------------------------------------------------------------------------
+describe("P2: honesty and clarity", () => {
+  it("P2.4 Boone + onsite: ri-005 is a county match, the rest are region matches", () => {
+    const r = searchOpportunities({ location: "Boone", waysToHelp: ["volunteer_onsite"], limit: 20 });
+    const ri005 = r.results.find((x) => x.id === "ri-005");
+    expect(ri005?.locationMatch).toBe("county");
+    expect(r.results[0].id).toBe("ri-005");
+    expect(r.results.filter((x) => x.id !== "ri-005").every((x) => x.locationMatch === "region")).toBe(true);
+    expect(r.interpreted.locationLevel).toBe("local");
+  });
+
+  it("P2.4 locationMatch is town / state / null where appropriate", () => {
+    expect(searchOpportunities({ location: "Spruce Pine" }).results[0].locationMatch).toBe("town");
+    expect(searchOpportunities({ location: "TX" }).results.every((x) => x.locationMatch === "state")).toBe(true);
+    expect(searchOpportunities({}).results.every((x) => x.locationMatch === null)).toBe(true);
+  });
+
+  it('P2.5 lowercase "lawyer in queens" is a location miss with alternatives', () => {
+    const r = searchOpportunities({ query: "lawyer in queens" });
+    expect(r.total).toBe(0);
+    expect(r.suggestion).toMatch(/no published listings near "queens"/i);
+    expect(r.alternatives?.length).toBeGreaterThan(0);
+  });
+
+  it('P2.5 "volunteer in Brooklyn, NY" keeps the whole place in the suggestion', () => {
+    const r = searchOpportunities({ query: "volunteer in Brooklyn, NY" });
+    expect(r.total).toBe(0);
+    expect(r.interpreted.location).toBe("Brooklyn, NY");
+    expect(r.suggestion).toContain('near "Brooklyn, NY"');
+  });
+
+  it("P2.5 'in person' / 'in construction' are not places", () => {
+    expect(searchOpportunities({ query: "help in person" }).interpreted.location).toBeUndefined();
+    expect(searchOpportunities({ query: "interested in construction" }).total).toBeGreaterThan(0);
+  });
+
+  it("P2.6 an unmatched skill in a covered location returns labelled alternatives from that location", () => {
+    const r = searchOpportunities({ query: "nurse", location: "Florida" });
+    expect(r.total).toBe(0);
+    expect(r.results).toHaveLength(0);
+    expect(r.suggestion).toMatch(/No listing asks for nurses specifically; these are other ways to help in Florida/);
+    expect(r.alternatives?.map((x) => x.id).sort()).toEqual(["ri-001", "ri-002", "ri-003", "ri-004"]);
+  });
+
+  it("P2.6 an unmatched skill with no location returns remote-friendly alternatives", () => {
+    const r = searchOpportunities({ query: "lawyer" });
+    expect(r.total).toBe(0);
+    expect(r.suggestion).toMatch(/No listing asks for lawyers specifically/);
+    expect(r.alternatives?.length).toBeGreaterThan(0);
+    expect(r.alternatives!.every((x) => x.remoteFriendly)).toBe(true);
+  });
+
+  it("P2.7 plain-language supply giving hits the supply empty state with money alternatives in the area", () => {
+    const r = searchOpportunities({ query: "I want to send clothes and water to Asheville" });
+    expect(r.total).toBe(0);
+    expect(r.interpreted.supplyIntent).toBe(true);
+    expect(r.suggestion).toMatch(/No verified supply requests right now\. Organizations often prefer cash; confirm before shipping anything\./);
+    expect(r.suggestion).toMatch(/Cash donations are often more useful than unsolicited goods\./);
+    expect(r.alternatives?.map((x) => x.id)).toEqual(["ri-017"]);
+    expect(r.alternatives!.every((x) => x.waysToHelp.includes("donate_money"))).toBe(true);
+  });
+
+  it("P2.7 volunteering to sort donated goods is not supply intent", () => {
+    const r = searchOpportunities({ query: "sort donated goods in a warehouse" });
+    expect(r.interpreted.supplyIntent).toBe(false);
+    expect(ids(r)).toContain("ri-008");
+  });
+
+  it("P2.8 a minor mentioned → 18+ listings flagged, not dropped", () => {
+    const r = searchOpportunities({ query: "my 15 year old wants to volunteer in San Angelo" });
+    expect(r.interpreted.minorMentioned).toBe(true);
+    const ri019 = r.results.find((x) => x.id === "ri-019");
+    expect(ri019).toBeDefined();
+    expect(ri019!.warnings).toEqual(["Requires adults 18+"]);
+    expect(r.results.filter((x) => x.id !== "ri-019").every((x) => !x.warnings)).toBe(true);
+    expect(searchOpportunities({ query: "teen volunteer San Angelo" }).results.find((x) => x.id === "ri-019")?.warnings).toEqual(["Requires adults 18+"]);
+    expect(searchOpportunities({ query: "volunteer San Angelo" }).results.find((x) => x.id === "ri-019")?.warnings).toBeUndefined();
+  });
+});
