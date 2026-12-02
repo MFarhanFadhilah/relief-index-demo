@@ -1,14 +1,10 @@
 "use client";
 import { useEffect } from "react";
+import { logEvent } from "./log-event";
 
 export default function ViewLogger({ id, refParam }: { id: string; refParam?: string }) {
   useEffect(() => {
-    fetch("/api/log", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ event: "view", id, ref: refParam ?? "" }),
-      keepalive: true,
-    }).catch(() => {});
+    logEvent({ event: "view", id, ref: refParam ?? "" });
   }, [id, refParam]);
   return null;
 }

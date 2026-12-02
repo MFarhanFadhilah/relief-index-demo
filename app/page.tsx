@@ -1,5 +1,6 @@
 import Link from "next/link";
 import OpportunityCard, { shortArea } from "@/components/OpportunityCard";
+import SearchLogger from "@/components/SearchLogger";
 import StatusBadge from "@/components/StatusBadge";
 import { getOpportunity } from "@/lib/opportunities";
 import { regionLabel, searchOpportunities, type SearchHit, type SearchOutput } from "@/lib/search";
@@ -11,7 +12,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 function hrefWith(sp: SP, patch: Record<string, string | undefined>): string {
   const p = new URLSearchParams();
-  for (const k of ["location", "q", "way", "disaster", "remote"]) {
+  for (const k of ["location", "q", "way", "disaster", "remote", "ref"]) {
     const v = k in patch ? patch[k] : one(sp[k]);
     if (v) p.set(k, v);
   }
@@ -68,6 +69,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
     limit: 20,
   });
   const filtered = Boolean(location || q || way || disaster || remote);
+  const ref = one(sp.ref).slice(0, 32);
   const sample = getOpportunity("ri-016");
 
   return (
@@ -173,6 +175,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
         </nav>
       </section>
 
+      <SearchLogger
+        location={location.slice(0, 60)}
+        way={way ?? ""}
+        disaster={disaster ? DISASTER_SHORT[disaster] : ""}
+        remote={remote}
+        queryLength={q.length}
+        count={res.total}
+        refParam={ref}
+      />
       {/* Results */}
       <section aria-labelledby="results-h" className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

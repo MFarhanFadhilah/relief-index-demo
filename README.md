@@ -58,13 +58,13 @@ All tools are read-only (`readOnlyHint: true, openWorldHint: false`). Every resp
 
 | Tool | Input | Returns |
 |---|---|---|
-| `search_opportunities` | `query`, `location`, `ways_to_help[]`, `disaster`, `remote_only`, `limit` (≤20) | `{ results, total, suggestion?, alternatives?, interpreted, caveat }` |
+| `search_opportunities` | `query`, `location`, `ways_to_help[]`, `disaster`, `remote_only`, `limit` (≤20) | `{ results, total, suggestion?, alternatives?, audience?, interpreted, caveat }`. Each result has `locationMatch`, `daysSinceReview` and optional `warnings` |
 | `get_opportunity` | `id` | `{ opportunity, safety, caveat }` (`isError` for unknown ids) |
 | `list_coverage` | none | disasters / states / counties / places with counts |
 | `search` | `query` | `{ results: [{ id, title, url }] }` (ChatGPT deep research) |
 | `fetch` | `id` | `{ id, title, text, url, metadata }` (ChatGPT deep research) |
 
-When a location has no listings (for example "Queens, NY"), `results` is empty, `suggestion` says so plainly, and `alternatives` lists remote-friendly options that are explicitly labelled **not local**.
+When a location has no listings (for example "Queens, NY"), `results` is empty, `suggestion` says so plainly, and `alternatives` lists remote-friendly options that are explicitly labelled **not local**. The same applies when a skill isn't asked for ("nurse" in Florida gives other Florida listings as alternatives) and when someone wants to give goods (the supply empty state, plus money donations in the area). If the text reads like a survivor asking for aid, the response returns `audience: "survivor"` and a 211 / FEMA / 911 referral instead of listings.
 
 ## Connect an AI assistant
 
@@ -99,7 +99,24 @@ npx vercel --prod     # redeploy so links use the env var
 
 ## Experiment 3 logging
 
-`POST /api/log` with `{ event: "view" | "open_source", id, ref }` writes one JSON line (`type: "relief_index_event"`) to the function logs. Detail pages log `view` on load, and the "Open original notice" button logs `open_source`. To compare Journey A with Journey B, filter the Vercel logs by `relief_index_event` and group by `ref` (`mcp` vs `direct`).
+E3 metric: **time to a valid official next step**. The target is at least 30% faster than a usual Google/ChatGPT search.
+
+- `POST /api/log` writes one JSON line (`type: "relief_index_event"`) per event to the Vercel function logs. Each event carries an anonymous per-tab `sid` (random, kept in `sessionStorage`) and `ref` (`mcp` or `direct`).
+  - `search`: home page results rendered. Logs location, way, disaster, remote, `query_length` and `count`. Raw query text is never logged.
+  - `view`: a listing page opened.
+  - `open_source`: the "Open original notice ↗" button was clicked.
+- The MCP route logs one line per tool call (`type: "relief_index_mcp"`, `tool`, `args_summary`, `total`). It records no PII: free text is reduced to its length.
+- Report: export the Vercel logs as JSONL, then run
+
+  ```bash
+  node scripts/e3-report.mjs logs.jsonl
+  ```
+
+  It prints, for direct and mcp sessions, how many reached `open_source` and the median seconds from the first `search`/`view` to the first `open_source`.
+
+## Evidence
+
+Each listing carries `evidenceCaseId` (Experiment 2 case, e.g. `E2-007`) and `publishedClaim` (the approved claim). Both appear under "How we checked" on the detail page and in `get_opportunity` and `fetch`. Every `requirements` entry is listed in a `// req:` comment under its claim in `scripts/build-data.mjs`, and a test enforces this. Review age (`daysSinceReview`) is computed at request time. Reviews older than 14 days show an amber warning.
 
 ---
 

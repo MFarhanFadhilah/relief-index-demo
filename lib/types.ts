@@ -26,6 +26,10 @@ export type Opportunity = {
   sourceLastReviewed: string;
   activeStatus: ActiveStatus;
   verification: string;
+  /** Team 211 Experiment 2 case id, e.g. "E2-006". */
+  evidenceCaseId: string;
+  /** The claim exactly as the E2 verifier approved it. */
+  publishedClaim: string;
   tags: string[];
 };
 

@@ -101,6 +101,14 @@ r = data(await call("search_opportunities", { query: "my 15 year old wants to vo
 check("P2 minor → ri-019 carries 'Requires adults 18+' warning", r.results.find((x) => x.id === "ri-019")?.warnings?.[0] === "Requires adults 18+");
 check("P2 instructions/tool text mention locationMatch", (client.getInstructions?.() ?? "").includes("locationMatch"));
 
+// ---- P3 review fixes
+r = data(await call("search_opportunities", { query: "construction" }));
+check("P3 results carry daysSinceReview; ri-010 no longer tagged construction", r.results.every((x) => Number.isInteger(x.daysSinceReview) && x.daysSinceReview >= 0) && !r.results.some((x) => x.id === "ri-010"));
+r = data(await call("get_opportunity", { id: "ri-006" }));
+check("P3 get_opportunity has evidenceCaseId, publishedClaim, daysSinceReview", r.opportunity?.evidenceCaseId === "E2-007" && /\$77/.test(r.opportunity?.publishedClaim ?? "") && Number.isInteger(r.opportunity?.daysSinceReview));
+r = data(await call("fetch", { id: "ri-006" }));
+check("P3 fetch text + metadata include the claim and case id", r.text.includes("case E2-007") && r.metadata?.evidenceCaseId === "E2-007" && Boolean(r.metadata?.publishedClaim));
+
 const bad = await call("search_opportunities", { ways_to_help: ["teleport"] }).catch((e) => ({ thrown: e }));
 check("invalid enum is rejected", Boolean(bad.thrown) || bad.isError === true);
 

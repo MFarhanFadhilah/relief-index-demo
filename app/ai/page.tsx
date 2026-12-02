@@ -1,8 +1,20 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import CopyButton from "@/components/CopyButton";
 import { getSiteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Use with AI assistants" };
+// Render per request so the MCP URL is the deployment you are on (preview, prod or local).
+export const dynamic = "force-dynamic";
+
+/** Origin of the current request, falling back to the configured site URL. */
+async function requestOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return getSiteUrl();
+  const proto = h.get("x-forwarded-proto")?.split(",")[0] ?? (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? "http" : "https");
+  return `${proto}://${host}`;
+}
 
 const PROMPTS = [
   "I'm a carpenter near Asheville with a free week next month. How can I help with Hurricane Helene recovery?",
@@ -15,8 +27,8 @@ function Code({ children }: { children: React.ReactNode }) {
   return <code className="rounded bg-page px-1.5 py-0.5 font-mono text-[0.85em] text-navy">{children}</code>;
 }
 
-export default function AiPage() {
-  const mcpUrl = `${getSiteUrl()}/api/mcp`;
+export default async function AiPage() {
+  const mcpUrl = `${await requestOrigin()}/api/mcp`;
   const cliCmd = `claude mcp add --transport http relief-index ${mcpUrl}`;
   return (
     <div className="mx-auto max-w-4xl px-4 pt-12 sm:px-6">

@@ -5,6 +5,7 @@ import OpenSourceButton from "@/components/OpenSourceButton";
 import StatusBadge from "@/components/StatusBadge";
 import ViewLogger from "@/components/ViewLogger";
 import { getAllOpportunities, getOpportunity, sourceDomain } from "@/lib/opportunities";
+import { STALE_REVIEW_NOTE, isStale, reviewedLabel } from "@/lib/review-age";
 import { CASH_NOTE, NO_SELF_DEPLOY } from "@/lib/site";
 import { WAY_LABELS } from "@/lib/types";
 
@@ -32,6 +33,8 @@ export default async function OpportunityPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const ref = typeof sp.ref === "string" ? sp.ref : undefined;
   const fromAi = ref === "mcp";
+  const now = new Date(); // request time: review age is never baked in at build time
+  const stale = isStale(o.sourceLastReviewed, now);
   const isDonation = o.waysToHelp.includes("donate_money") || o.waysToHelp.includes("donate_supplies");
 
   return (
@@ -60,7 +63,7 @@ export default async function OpportunityPage({ params, searchParams }: Props) {
           <dl className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2">
             {[
               ["Area", o.area],
-              ["Source last reviewed", formatDate(o.sourceLastReviewed)],
+              ["Source last reviewed", reviewedLabel(o.sourceLastReviewed, now)],
               ["Active status", <StatusBadge key="s" status={o.activeStatus} />],
               ["Disaster", o.disaster],
             ].map(([k, v]) => (
@@ -97,9 +100,12 @@ export default async function OpportunityPage({ params, searchParams }: Props) {
               {o.viaAggregator && <> (via {o.viaAggregator})</>}
             </p>
           </div>
-          <p className="mt-6 border-t border-line pt-4 text-xs text-muted">
-            <span className="font-semibold">How we checked:</span> {o.verification}
-          </p>
+          <section aria-labelledby="checked-h" className="mt-6 border-t border-line pt-4 text-sm text-muted">
+            <h2 id="checked-h" className="text-xs font-semibold uppercase tracking-wide text-muted">How we checked</h2>
+            <p className="mt-2">Published claim our verifier approved <span className="whitespace-nowrap">(case {o.evidenceCaseId})</span>:</p>
+            <blockquote className="mt-1 border-l-4 border-teal/40 bg-page px-3 py-2 italic text-navy">&ldquo;{o.publishedClaim}&rdquo;</blockquote>
+            <p className="mt-2 text-xs">{o.verification}</p>
+          </section>
         </article>
 
         <aside aria-labelledby="verify-h" className="h-fit rounded-2xl border border-amber-line bg-amber-panel p-6 lg:sticky lg:top-6">
@@ -108,6 +114,9 @@ export default async function OpportunityPage({ params, searchParams }: Props) {
           <p className="mt-2 text-sm text-navy">
             We confirmed this listing matched its published source on {formatDate(o.sourceLastReviewed)}. We have <strong>not</strong> confirmed that it is still open today.
           </p>
+          {stale && (
+            <p className="mt-3 rounded-lg border border-amber-line bg-white/60 px-3 py-2 text-sm font-semibold text-amber-ink">{STALE_REVIEW_NOTE}</p>
+          )}
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-navy">
             <li>Open the original notice and check that it is still current.</li>
             <li>Contact or register with the organization and wait for confirmation.</li>

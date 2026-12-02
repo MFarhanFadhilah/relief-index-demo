@@ -1,6 +1,8 @@
 [
   {
     "id": "ri-001",
+    "evidenceCaseId": "E2-001",
+    "publishedClaim": "Help survivors from home by returning Crisis Cleanup phone calls and logging requests",
     "title": "Return Crisis Cleanup calls from home",
     "organization": "NECHAMA",
     "disaster": "Hurricane Isaias",
@@ -28,6 +30,8 @@
   },
   {
     "id": "ri-002",
+    "evidenceCaseId": "E2-003",
+    "publishedClaim": "Online donation path supporting the Isaias response",
     "title": "Donate to NECHAMA's Hurricane Isaias response",
     "organization": "NECHAMA",
     "disaster": "Hurricane Isaias",
@@ -52,6 +56,8 @@
   },
   {
     "id": "ri-003",
+    "evidenceCaseId": "E2-022",
+    "publishedClaim": "In-person debris and tree removal; volunteer signup route provided",
     "title": "In-person debris and tree removal",
     "organization": "NECHAMA",
     "disaster": "Hurricane Isaias",
@@ -78,6 +84,8 @@
   },
   {
     "id": "ri-004",
+    "evidenceCaseId": "E2-033",
+    "publishedClaim": "Isaias recovery fund supporting local recovery through partner groups",
     "title": "Give to the Isaias recovery fund",
     "organization": "United Way of West Florida",
     "disaster": "Hurricane Isaias",
@@ -104,6 +112,8 @@
   },
   {
     "id": "ri-005",
+    "evidenceCaseId": "E2-002",
+    "publishedClaim": "Skilled construction and related support volunteers",
     "title": "Skilled construction and support volunteers",
     "organization": "Resilient Recovery NC",
     "disaster": "Hurricane Helene",
@@ -125,7 +135,7 @@
     "remoteFriendly": false,
     "summary": "Resilient Recovery NC is seeking skilled construction volunteers and related support volunteers for Helene recovery across seven western NC counties.",
     "requirements": [
-      "Skilled construction experience sought"
+      "Skilled construction and related support roles"
     ],
     "sourceUrl": "https://www.ncvoad.org/volunteer/",
     "viaAggregator": "NC VOAD volunteer directory",
@@ -140,6 +150,8 @@
   },
   {
     "id": "ri-006",
+    "evidenceCaseId": "E2-007",
+    "publishedClaim": "Cleanup/construction volunteering; trip cost $77/person/day",
     "title": "Cleanup and construction volunteer trips",
     "organization": "Rice and Beans Ministries",
     "disaster": "Hurricane Helene",
@@ -170,6 +182,8 @@
   },
   {
     "id": "ri-007",
+    "evidenceCaseId": "E2-011",
+    "publishedClaim": "Debris cleanup and construction volunteering; no lodging or meals provided",
     "title": "Debris cleanup and construction volunteering",
     "organization": "Hearts With Hands",
     "disaster": "Hurricane Helene",
@@ -201,6 +215,8 @@
   },
   {
     "id": "ri-008",
+    "evidenceCaseId": "E2-013",
+    "publishedClaim": "Warehouse volunteering including sorting donated goods",
     "title": "Warehouse volunteering in Swannanoa",
     "organization": "Hearts With Hands",
     "disaster": "Hurricane Helene",
@@ -228,6 +244,8 @@
   },
   {
     "id": "ri-009",
+    "evidenceCaseId": "E2-012",
+    "publishedClaim": "Construction and rebuilding volunteers",
     "title": "Construction and rebuilding volunteers",
     "organization": "Community Organized Relief Efforts (CORE)",
     "disaster": "Hurricane Helene",
@@ -255,6 +273,8 @@
   },
   {
     "id": "ri-010",
+    "evidenceCaseId": "E2-021",
+    "publishedClaim": "Winter weatherizing of campers, including foam-board skirting",
     "title": "Winter weatherizing for campers",
     "organization": "The Beacon Network",
     "disaster": "Hurricane Helene",
@@ -273,7 +293,7 @@
     "viaAggregator": "NC VOAD volunteer directory",
     "tags": [
       "weatherizing",
-      "construction",
+      "light carpentry",
       "winter"
     ],
     "sourceLastReviewed": "2026-11-11",
@@ -282,6 +302,8 @@
   },
   {
     "id": "ri-011",
+    "evidenceCaseId": "E2-026",
+    "publishedClaim": "Construction and property cleanup volunteering",
     "title": "Construction and property cleanup in Burnsville",
     "organization": "North American Lutheran Church Disaster Response",
     "disaster": "Hurricane Helene",
@@ -309,6 +331,8 @@
   },
   {
     "id": "ri-012",
+    "evidenceCaseId": "E2-031",
+    "publishedClaim": "Rebuilding volunteers; lodging and meals provided",
     "title": "Rebuilding volunteers, lodging and meals provided",
     "organization": "Fuller Center Disaster ReBuilders",
     "disaster": "Hurricane Helene",
@@ -339,6 +363,8 @@
   },
   {
     "id": "ri-013",
+    "evidenceCaseId": "E2-036",
+    "publishedClaim": "Short-term mission volunteers for 2–5 consecutive days",
     "title": "Short-term mission volunteers (2–5 days)",
     "organization": "Asheville Dream Center",
     "disaster": "Hurricane Helene",
@@ -367,6 +393,8 @@
   },
   {
     "id": "ri-014",
+    "evidenceCaseId": "E2-038",
+    "publishedClaim": "Volunteer roles including onsite sorting and receiving donations",
     "title": "Sort and receive donations in Ashe County",
     "organization": "Lost Province Center / Old Lansing School",
     "disaster": "Hurricane Helene",
@@ -394,6 +422,8 @@
   },
   {
     "id": "ri-015",
+    "evidenceCaseId": "E2-039",
+    "publishedClaim": "Volunteer teams, preferably serving 3–7-day periods",
     "title": "Volunteer teams for Spruce Pine & Bakersville",
     "organization": "RISE Disaster Relief and Recovery",
     "disaster": "Hurricane Helene",
@@ -408,7 +438,7 @@
     "remoteFriendly": false,
     "summary": "RISE Disaster Relief and Recovery hosts volunteer teams in Mitchell County and prefers teams that can serve 3 to 7 days.",
     "requirements": [
-      "Teams preferred",
+      "Volunteers serve in teams",
       "Preferred service period: 3–7 days"
     ],
     "sourceUrl": "https://www.ncvoad.org/volunteer/",
@@ -423,6 +453,8 @@
   },
   {
     "id": "ri-016",
+    "evidenceCaseId": "E2-029",
+    "publishedClaim": "Home-rebuild volunteers; register at least two weeks before arrival",
     "title": "Home rebuild volunteers (register 2 weeks ahead)",
     "organization": "Baptists on Mission",
     "disaster": "Hurricane Helene",
@@ -449,6 +481,8 @@
   },
   {
     "id": "ri-017",
+    "evidenceCaseId": "E2-023",
+    "publishedClaim": "Designated donations to the Helene appeal support relief and rebuilding",
     "title": "Designated donations to the Helene appeal",
     "organization": "Baptists on Mission",
     "disaster": "Hurricane Helene",
@@ -472,6 +506,8 @@
   },
   {
     "id": "ri-018",
+    "evidenceCaseId": "E2-014",
+    "publishedClaim": "Form to join San Angelo volunteer alerts; wait to be contacted, do not self-deploy",
     "title": "Join San Angelo volunteer alerts",
     "organization": "United Ways of Texas",
     "disaster": "Texas floods (San Angelo)",
@@ -499,6 +535,8 @@
   },
   {
     "id": "ri-019",
+    "evidenceCaseId": "E2-018",
+    "publishedClaim": "Home rebuilding for adults 18+, with registration and construction tasks",
     "title": "Home rebuilding in San Angelo (18+)",
     "organization": "Texans on Mission / Mid Texas Global Methodists",
     "disaster": "Texas floods (San Angelo)",
@@ -527,6 +565,8 @@
   },
   {
     "id": "ri-020",
+    "evidenceCaseId": "E2-032",
+    "publishedClaim": "Disaster Relief Fund for Concho Valley recovery",
     "title": "Disaster Relief Fund for the Concho Valley",
     "organization": "San Angelo Area Foundation",
     "disaster": "Texas floods (San Angelo)",

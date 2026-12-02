@@ -2,6 +2,7 @@ import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { getAllOpportunities, getCoverage, getOpportunity, sourceDomain } from "@/lib/opportunities";
 import { searchOpportunities, MAX_LIMIT, type SearchHit } from "@/lib/search";
+import { STALE_REVIEW_NOTE, daysSinceReview, isStale } from "@/lib/review-age";
 import { CAVEAT, CASH_NOTE, NO_SELF_DEPLOY, getSiteUrl, opportunityUrl } from "@/lib/site";
 import { DISASTERS, STATUS_LABELS, WAYS_TO_HELP, WAY_LABELS, type Opportunity } from "@/lib/types";
 
@@ -16,6 +17,14 @@ How to present results:
 - If a result has "warnings" (e.g. "Requires adults 18+"), show the warning next to that result.
 - Never invent, pad or merge listings. If results are empty, say so honestly and relay the "suggestion". "alternatives" are remote-friendly options that are not local — label them that way.
 - This index is for helpers. If the user is a survivor seeking aid, do not use these tools; direct them to 211 (call or text 211), FEMA (disasterassistance.gov, 1-800-621-3362) or local emergency services (911 in an emergency).`;
+
+/**
+ * Journey B usage log (Experiment 3): one line per tool call, no PII.
+ * Free text is reduced to its length; locations to whether one was given/recognised.
+ */
+function logTool(tool: string, args_summary: Record<string, unknown>, total: number | null) {
+  console.log(JSON.stringify({ type: "relief_index_mcp", tool, args_summary, total, at: new Date().toISOString() }));
+}
 
 /** Public shape of a listing in tool output. */
 function toResult(o: Opportunity & Partial<Pick<SearchHit, "locationMatch" | "warnings">>) {
@@ -33,6 +42,8 @@ function toResult(o: Opportunity & Partial<Pick<SearchHit, "locationMatch" | "wa
     sourceUrl: o.sourceUrl,
     viaAggregator: o.viaAggregator,
     sourceLastReviewed: o.sourceLastReviewed,
+    daysSinceReview: daysSinceReview(o.sourceLastReviewed),
+    ...(isStale(o.sourceLastReviewed) ? { reviewNote: STALE_REVIEW_NOTE } : {}),
     url: opportunityUrl(o.id, REF),
     locationMatch: o.locationMatch ?? null,
     ...(o.warnings?.length ? { warnings: o.warnings } : {}),
@@ -76,7 +87,8 @@ function plainText(o: Opportunity): string {
     "",
     `Active status: ${STATUS_LABELS[o.activeStatus]}`,
     `Source: ${o.sourceUrl}${o.viaAggregator ? ` (via ${o.viaAggregator})` : ""}`,
-    `Source last reviewed: ${o.sourceLastReviewed}`,
+    `Source last reviewed: ${o.sourceLastReviewed} (${daysSinceReview(o.sourceLastReviewed)} days ago)${isStale(o.sourceLastReviewed) ? ` — ${STALE_REVIEW_NOTE}` : ""}`,
+    `Published claim approved by our verifier (case ${o.evidenceCaseId}): "${o.publishedClaim}"`,
     `Verification: ${o.verification}`,
     `Relief Index page: ${opportunityUrl(o.id, REF)}`,
     "",
@@ -129,6 +141,22 @@ const handler = createMcpHandler(
           },
           { ref: REF },
         );
+        logTool(
+          "search_opportunities",
+          {
+            query_length: query?.length ?? 0,
+            location_given: Boolean(location?.trim()),
+            location_level: r.interpreted.locationLevel,
+            ways_to_help: ways_to_help ?? [],
+            disaster: r.interpreted.disaster ?? null,
+            remote_only: r.interpreted.remoteOnly,
+            supply_intent: r.interpreted.supplyIntent,
+            minor_mentioned: r.interpreted.minorMentioned,
+            audience: r.audience ?? "helper",
+            limit: limit ?? null,
+          },
+          r.total,
+        );
         return reply({
           results: r.results.map(toResult),
           total: r.total,
@@ -153,9 +181,15 @@ const handler = createMcpHandler(
       },
       async ({ id }) => {
         const o = getOpportunity(id);
+        logTool("get_opportunity", { id: o ? o.id : "unknown" }, o ? 1 : 0);
         if (!o) return notFound(id);
         return reply({
-          opportunity: { ...o, url: opportunityUrl(o.id, REF) },
+          opportunity: {
+            ...o,
+            daysSinceReview: daysSinceReview(o.sourceLastReviewed),
+            ...(isStale(o.sourceLastReviewed) ? { reviewNote: STALE_REVIEW_NOTE } : {}),
+            url: opportunityUrl(o.id, REF),
+          },
           safety: [NO_SELF_DEPLOY, ...(o.waysToHelp.includes("donate_money") ? [CASH_NOTE] : [])],
           caveat: CAVEAT,
         });
@@ -171,7 +205,11 @@ const handler = createMcpHandler(
         inputSchema: z.object({}),
         annotations: READ_ONLY,
       },
-      async () => reply({ ...getCoverage(), site: getSiteUrl(), caveat: CAVEAT }),
+      async () => {
+        const coverage = getCoverage();
+        logTool("list_coverage", {}, coverage.totalListings);
+        return reply({ ...coverage, site: getSiteUrl(), caveat: CAVEAT });
+      },
     );
 
     // ChatGPT deep research / company knowledge compatibility.
@@ -186,6 +224,7 @@ const handler = createMcpHandler(
       },
       async ({ query }) => {
         const r = searchOpportunities({ query, limit: MAX_LIMIT }, { ref: REF });
+        logTool("search", { query_length: query.length, audience: r.audience ?? "helper" }, r.total);
         return reply({
           results: r.results.map((o) => ({ id: o.id, title: `${o.title} — ${o.organization}`, url: o.url })),
           ...(r.audience ? { audience: r.audience, message: r.suggestion } : {}),
@@ -204,6 +243,7 @@ const handler = createMcpHandler(
       },
       async ({ id }) => {
         const o = getOpportunity(id);
+        logTool("fetch", { id: o ? o.id : "unknown" }, o ? 1 : 0);
         if (!o) return notFound(id);
         return reply({
           id: o.id,
@@ -219,6 +259,9 @@ const handler = createMcpHandler(
             sourceUrl: o.sourceUrl,
             sourceDomain: sourceDomain(o.sourceUrl),
             sourceLastReviewed: o.sourceLastReviewed,
+            daysSinceReview: daysSinceReview(o.sourceLastReviewed),
+            evidenceCaseId: o.evidenceCaseId,
+            publishedClaim: o.publishedClaim,
             caveat: CAVEAT,
           },
         });
