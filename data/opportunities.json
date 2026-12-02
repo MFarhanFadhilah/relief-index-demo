@@ -1,0 +1,552 @@
+[
+  {
+    "id": "ri-001",
+    "title": "Return Crisis Cleanup calls from home",
+    "organization": "NECHAMA",
+    "disaster": "Hurricane Isaias",
+    "state": "FL",
+    "area": "Florida Panhandle (Escambia County, FL)",
+    "counties": [
+      "Escambia"
+    ],
+    "waysToHelp": [
+      "volunteer_remote"
+    ],
+    "remoteFriendly": true,
+    "summary": "NECHAMA lists a way to help Hurricane Isaias survivors from home: returning Crisis Cleanup phone calls and logging survivors' requests.",
+    "requirements": [],
+    "sourceUrl": "https://www.nechama.org/deployments/hurricane-isaias",
+    "tags": [
+      "phone",
+      "remote",
+      "crisis cleanup",
+      "data entry"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-002",
+    "title": "Donate to NECHAMA's Hurricane Isaias response",
+    "organization": "NECHAMA",
+    "disaster": "Hurricane Isaias",
+    "state": "FL",
+    "area": "Florida Panhandle, FL",
+    "counties": [],
+    "waysToHelp": [
+      "donate_money"
+    ],
+    "remoteFriendly": true,
+    "summary": "NECHAMA's Isaias deployment page provides an online donation path supporting its response in the Florida Panhandle.",
+    "requirements": [],
+    "sourceUrl": "https://www.nechama.org/deployments/hurricane-isaias",
+    "tags": [
+      "donation",
+      "fund",
+      "online"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-003",
+    "title": "In-person debris and tree removal",
+    "organization": "NECHAMA",
+    "disaster": "Hurricane Isaias",
+    "state": "FL",
+    "area": "Florida Panhandle, FL",
+    "counties": [],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "NECHAMA lists in-person debris and tree removal for its Hurricane Isaias response, with a volunteer signup route on its deployment page.",
+    "requirements": [
+      "Sign up through the volunteer route on NECHAMA's page"
+    ],
+    "sourceUrl": "https://www.nechama.org/deployments/hurricane-isaias",
+    "tags": [
+      "debris",
+      "tree removal",
+      "cleanup"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-004",
+    "title": "Give to the Isaias recovery fund",
+    "organization": "United Way of West Florida",
+    "disaster": "Hurricane Isaias",
+    "state": "FL",
+    "area": "Escambia & Santa Rosa Counties, FL",
+    "counties": [
+      "Escambia",
+      "Santa Rosa"
+    ],
+    "waysToHelp": [
+      "donate_money"
+    ],
+    "remoteFriendly": true,
+    "summary": "United Way of West Florida's Isaias recovery fund supports local recovery through partner groups in Escambia and Santa Rosa Counties.",
+    "requirements": [],
+    "sourceUrl": "https://www.uwwf.org/press-room",
+    "tags": [
+      "donation",
+      "fund"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-005",
+    "title": "Skilled construction and support volunteers",
+    "organization": "Resilient Recovery NC",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "McDowell, Mitchell, Avery, Buncombe, Rutherford, Yancey & Watauga Counties, NC",
+    "counties": [
+      "McDowell",
+      "Mitchell",
+      "Avery",
+      "Buncombe",
+      "Rutherford",
+      "Yancey",
+      "Watauga"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite",
+      "offer_skills"
+    ],
+    "remoteFriendly": false,
+    "summary": "Resilient Recovery NC is seeking skilled construction volunteers and related support volunteers for Helene recovery across seven western NC counties.",
+    "requirements": [
+      "Skilled construction experience sought"
+    ],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "construction",
+      "skilled trades",
+      "rebuild"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-006",
+    "title": "Cleanup and construction volunteer trips",
+    "organization": "Rice and Beans Ministries",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Yancey & Mitchell Counties, NC",
+    "counties": [
+      "Yancey",
+      "Mitchell"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "Rice and Beans Ministries hosts cleanup and construction volunteers in Yancey and Mitchell Counties. The published trip cost is $77 per person per day.",
+    "requirements": [
+      "Trip cost: $77 per person per day"
+    ],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "construction",
+      "cleanup",
+      "debris"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-007",
+    "title": "Debris cleanup and construction volunteering",
+    "organization": "Hearts With Hands",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Buncombe, Henderson & McDowell Counties, NC",
+    "counties": [
+      "Buncombe",
+      "Henderson",
+      "McDowell"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "Hearts With Hands lists debris cleanup and construction volunteering in Buncombe, Henderson and McDowell Counties. No lodging or meals are provided.",
+    "requirements": [
+      "No lodging or meals provided"
+    ],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "construction",
+      "debris",
+      "cleanup"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-008",
+    "title": "Warehouse volunteering in Swannanoa",
+    "organization": "Hearts With Hands",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Swannanoa, Buncombe County, NC",
+    "counties": [
+      "Buncombe"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "Hearts With Hands lists warehouse volunteering in Swannanoa, including sorting donated goods.",
+    "requirements": [],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "warehouse",
+      "sorting",
+      "logistics"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-009",
+    "title": "Construction and rebuilding volunteers",
+    "organization": "Community Organized Relief Efforts (CORE)",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Black Mountain & Swannanoa, Buncombe County, NC",
+    "counties": [
+      "Buncombe"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite",
+      "offer_skills"
+    ],
+    "remoteFriendly": false,
+    "summary": "CORE is seeking construction and rebuilding volunteers in Black Mountain and Swannanoa.",
+    "requirements": [],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "construction",
+      "rebuild"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-010",
+    "title": "Winter weatherizing for campers",
+    "organization": "The Beacon Network",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Yancey County, NC",
+    "counties": [
+      "Yancey"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "The Beacon Network lists volunteer work weatherizing campers for winter in Yancey County, including foam-board skirting.",
+    "requirements": [],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "weatherizing",
+      "construction",
+      "winter"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-011",
+    "title": "Construction and property cleanup in Burnsville",
+    "organization": "North American Lutheran Church Disaster Response",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Burnsville, Yancey County, NC",
+    "counties": [
+      "Yancey"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "North American Lutheran Church Disaster Response lists construction and property cleanup volunteering in Burnsville.",
+    "requirements": [],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "construction",
+      "cleanup",
+      "debris"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-012",
+    "title": "Rebuilding volunteers, lodging and meals provided",
+    "organization": "Fuller Center Disaster ReBuilders",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Buncombe & McDowell Counties, NC",
+    "counties": [
+      "Buncombe",
+      "McDowell"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite",
+      "offer_skills"
+    ],
+    "remoteFriendly": false,
+    "summary": "Fuller Center Disaster ReBuilders is seeking rebuilding volunteers in Buncombe and McDowell Counties. Lodging and meals are provided.",
+    "requirements": [
+      "Lodging and meals provided"
+    ],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "construction",
+      "rebuild"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-013",
+    "title": "Short-term mission volunteers (2–5 days)",
+    "organization": "Asheville Dream Center",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Buncombe County, NC",
+    "counties": [
+      "Buncombe"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "Asheville Dream Center is seeking short-term mission volunteers who can serve 2 to 5 consecutive days.",
+    "requirements": [
+      "Serve 2–5 consecutive days"
+    ],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "mission trip",
+      "short-term"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-014",
+    "title": "Sort and receive donations in Ashe County",
+    "organization": "Lost Province Center / Old Lansing School",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Ashe County, NC",
+    "counties": [
+      "Ashe"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "Lost Province Center / Old Lansing School lists volunteer roles that include sorting and receiving donations onsite.",
+    "requirements": [],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "warehouse",
+      "sorting",
+      "logistics"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-015",
+    "title": "Volunteer teams for Spruce Pine & Bakersville",
+    "organization": "RISE Disaster Relief and Recovery",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Spruce Pine & Bakersville, Mitchell County, NC",
+    "counties": [
+      "Mitchell"
+    ],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": false,
+    "summary": "RISE Disaster Relief and Recovery hosts volunteer teams in Mitchell County and prefers teams that can serve 3 to 7 days.",
+    "requirements": [
+      "Teams preferred",
+      "Preferred service period: 3–7 days"
+    ],
+    "sourceUrl": "https://www.ncvoad.org/volunteer/",
+    "viaAggregator": "NC VOAD volunteer directory",
+    "tags": [
+      "teams",
+      "groups"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-016",
+    "title": "Home rebuild volunteers (register 2 weeks ahead)",
+    "organization": "Baptists on Mission",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Western North Carolina",
+    "counties": [],
+    "waysToHelp": [
+      "volunteer_onsite",
+      "offer_skills"
+    ],
+    "remoteFriendly": false,
+    "summary": "Baptists on Mission is seeking volunteers to rebuild homes in western North Carolina. Volunteers must register at least two weeks before they arrive.",
+    "requirements": [
+      "Register at least two weeks before arrival"
+    ],
+    "sourceUrl": "https://baptistsonmission.org/missions/disaster-response/hurricane-helene/get-involved/",
+    "tags": [
+      "construction",
+      "rebuild"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-017",
+    "title": "Designated donations to the Helene appeal",
+    "organization": "Baptists on Mission",
+    "disaster": "Hurricane Helene",
+    "state": "NC",
+    "area": "Western North Carolina",
+    "counties": [],
+    "waysToHelp": [
+      "donate_money"
+    ],
+    "remoteFriendly": true,
+    "summary": "Baptists on Mission accepts designated donations to its Hurricane Helene appeal, which supports relief and rebuilding.",
+    "requirements": [],
+    "sourceUrl": "https://baptistsonmission.org/missions/disaster-response/hurricane-helene/",
+    "tags": [
+      "donation",
+      "fund"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-018",
+    "title": "Join San Angelo volunteer alerts",
+    "organization": "United Ways of Texas",
+    "disaster": "Texas floods (San Angelo)",
+    "state": "TX",
+    "area": "San Angelo, TX",
+    "counties": [],
+    "waysToHelp": [
+      "volunteer_onsite"
+    ],
+    "remoteFriendly": true,
+    "summary": "United Ways of Texas offers a form to join San Angelo flood volunteer alerts. You can sign up from anywhere. Then wait to be contacted; do not self-deploy.",
+    "requirements": [
+      "Sign up using the alerts form, then wait to be contacted",
+      "Do not self-deploy"
+    ],
+    "sourceUrl": "https://www.uwtexas.org/floodrelief",
+    "tags": [
+      "alerts",
+      "signup",
+      "remote"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-019",
+    "title": "Home rebuilding in San Angelo (18+)",
+    "organization": "Texans on Mission / Mid Texas Global Methodists",
+    "disaster": "Texas floods (San Angelo)",
+    "state": "TX",
+    "area": "San Angelo, TX",
+    "counties": [],
+    "waysToHelp": [
+      "volunteer_onsite",
+      "offer_skills"
+    ],
+    "remoteFriendly": false,
+    "summary": "Texans on Mission and Mid Texas Global Methodists are seeking adult volunteers to help rebuild homes in San Angelo. Registration is required, and the tasks are construction work.",
+    "requirements": [
+      "Adults 18+ only",
+      "Registration required",
+      "Construction tasks"
+    ],
+    "sourceUrl": "https://www.texansonmission.org/rebuild-san-angelo/",
+    "tags": [
+      "construction",
+      "rebuild"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  },
+  {
+    "id": "ri-020",
+    "title": "Disaster Relief Fund for the Concho Valley",
+    "organization": "San Angelo Area Foundation",
+    "disaster": "Texas floods (San Angelo)",
+    "state": "TX",
+    "area": "Concho Valley / San Angelo, TX",
+    "counties": [],
+    "waysToHelp": [
+      "donate_money"
+    ],
+    "remoteFriendly": true,
+    "summary": "San Angelo Area Foundation's Disaster Relief Fund supports flood recovery in the Concho Valley. It is listed on the United Ways of Texas flood relief page.",
+    "requirements": [],
+    "sourceUrl": "https://www.uwtexas.org/floodrelief",
+    "viaAggregator": "United Ways of Texas flood relief page",
+    "tags": [
+      "donation",
+      "fund"
+    ],
+    "sourceLastReviewed": "2026-11-11",
+    "activeStatus": "not_confirmed",
+    "verification": "Published claim matched cited source in Team 211 blind AI verification (E2), 2026-11-11. Current availability not checked."
+  }
+]
