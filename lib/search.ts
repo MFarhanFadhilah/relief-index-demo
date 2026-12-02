@@ -3,7 +3,7 @@
  * No LLM or embeddings: alias maps + keyword scoring only.
  */
 import { getAllOpportunities } from "./opportunities";
-import { opportunityUrl } from "./site";
+import { SURVIVOR_REFERRAL, opportunityUrl } from "./site";
 import {
   DISASTERS,
   WAY_LABELS,
@@ -31,6 +31,8 @@ export type SearchOutput = {
   suggestion?: string;
   /** Non-local, remote-friendly options offered when the location has no listings. */
   alternatives?: SearchHit[];
+  /** Set when the text reads like a survivor asking for aid: no listings are returned. */
+  audience?: "survivor";
   interpreted: {
     location?: string;
     locationRecognized: boolean;
@@ -214,7 +216,8 @@ const STOPWORDS = new Set(
   from it its this that be am have has had some roles role opportunities opportunity need needed needs after area
   areas local nearby people someone get involved out about find looking interested also just so but if then than
   please thanks thank know good best right now currently into able something anything things thing other others
-  lot lots much many more most very really give`.split(/\s+/).filter(Boolean),
+  lot lots much many more most very really give wants wanting willing ready spare weekend weekends today
+  tomorrow soon still even few couple year years yr yrs old`.split(/\s+/).filter(Boolean),
 );
 
 const WAY_WORDS: Record<string, WayToHelp | "volunteer"> = {
@@ -223,7 +226,7 @@ const WAY_WORDS: Record<string, WayToHelp | "volunteer"> = {
   financial: "donate_money", financially: "donate_money", contribute: "donate_money", dollars: "donate_money",
   supplies: "donate_supplies", supply: "donate_supplies", goods: "donate_supplies", items: "donate_supplies",
   clothes: "donate_supplies", clothing: "donate_supplies", ship: "donate_supplies", shipping: "donate_supplies",
-  remote: "volunteer_remote", remotely: "volunteer_remote", home: "volunteer_remote", online: "volunteer_remote",
+  remote: "volunteer_remote", remotely: "volunteer_remote", online: "volunteer_remote",
   virtual: "volunteer_remote", virtually: "volunteer_remote",
   skill: "offer_skills", skills: "offer_skills", skilled: "offer_skills", professional: "offer_skills",
   expertise: "offer_skills",
@@ -292,6 +295,38 @@ function tokenize(text: string): string[] {
 }
 
 // ---------------------------------------------------------------------------
+// Intent detection (deterministic regexes)
+// ---------------------------------------------------------------------------
+
+/** Remote intent: becomes a hard remote-friendly filter. */
+const REMOTE_INTENT = /\b(?:remote|remotely|from home|online|virtual|virtually|can'?t travel|cannot travel|unable to travel)\b/g;
+
+/** First-person survivor phrasing. These users are referred to 211 / FEMA, not shown helper listings. */
+const SURVIVOR_PATTERNS: RegExp[] = [
+  /\bi\s+(?:really\s+)?need\s+help\b(?!\s+(?:finding|choosing|deciding|figuring|picking|to\s+(?:find|choose|decide|pick)))/,
+  /\b(?:i|we)\s+(?:really\s+)?need\s+(?:assistance|aid|food|shelter|housing|water|money|a place to stay|somewhere to stay)\b/,
+  /(?<!\b(?:they|people|survivors|families|who|others|folks|residents|victims|neighbors)\s)\bneed\s+(?:food|shelter|housing|emergency housing)\b/,
+  /\blost\s+(?:my|our)\s+(?:home|house|apartment|trailer|car|belongings|everything|job)\b/,
+  /\b(?:i|we)\s+(?:was|were|got|have been|am|are)\s+(?:affected|impacted|displaced|flooded|evacuated)\b/,
+  /\b(?:my|our)\s+(?:home|house|apartment)\s+(?:was|got|is)\s+(?:destroyed|flooded|damaged)\b/,
+  /\bfema\s+(?:assistance|aid|help|application|claim|grant)\b/,
+  /\bapply\s+(?:for|to|with)\s+fema\b/,
+  /\bwhere\s+can\s+i\s+get\b/,
+];
+
+export function isSurvivorQuery(text: string): boolean {
+  const t = text.toLowerCase().replace(/[’']/g, "'");
+  return SURVIVOR_PATTERNS.some((re) => re.test(t));
+}
+
+/** Words that are never place names in the "in/near X" fallback. */
+const NON_PLACE = new Set([
+  ...Object.keys({ helene: 1, isaias: 1, flood: 1, floods: 1, flooding: 1, hurricane: 1, storm: 1 }),
+  "january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+  "november", "december", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+]);
+
+// ---------------------------------------------------------------------------
 // Search
 // ---------------------------------------------------------------------------
 
@@ -299,9 +334,44 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
   const all = getAllOpportunities();
   const limit = Math.max(1, Math.min(MAX_LIMIT, Math.floor(input.limit ?? DEFAULT_LIMIT)));
   const ways = (input.waysToHelp ?? []).filter(Boolean);
-  const disaster = normalizeDisaster(input.disaster);
-  const remoteOnly = Boolean(input.remoteOnly);
+  let disaster = normalizeDisaster(input.disaster);
+  let remoteOnly = Boolean(input.remoteOnly);
   let query = (input.query ?? "").trim();
+
+  // ---- survivors seeking aid are referred out, never shown helper listings
+  if (query && isSurvivorQuery(query)) {
+    return {
+      results: [],
+      total: 0,
+      audience: "survivor",
+      suggestion: SURVIVOR_REFERRAL,
+      interpreted: {
+        location: input.location?.trim() || undefined,
+        locationRecognized: false,
+        locationMatches: null,
+        waysToHelp: ways,
+        disaster,
+        remoteOnly,
+        keywords: [],
+      },
+    };
+  }
+
+  // ---- remote intent in free text → hard remote-friendly filter
+  const lowerQuery = query.toLowerCase().replace(/[’']/g, "'");
+  if (REMOTE_INTENT.test(lowerQuery)) {
+    remoteOnly = true;
+    query = lowerQuery.replace(REMOTE_INTENT, " ");
+  }
+  REMOTE_INTENT.lastIndex = 0;
+
+  // ---- a disaster named in free text → hard filter (unless given explicitly)
+  if (!disaster && query) {
+    const named = new Set<Disaster>();
+    for (const t of tokenize(query)) if (DISASTER_WORDS[t]) named.add(DISASTER_WORDS[t]);
+    if (/\bsan angelo\b|\btexas floods?\b/i.test(query)) named.add("Texas floods (San Angelo)");
+    if (named.size === 1) disaster = [...named][0];
+  }
 
   // ---- location: explicit field, or extracted from the free-text query
   let loc: ParsedLocation | null = null;
@@ -316,7 +386,7 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
     } else {
       // "lawyer in Queens" → capitalised place after in/near/around we don't know
       const m = query.match(/\b(?:in|near|around|from)\s+((?:[A-Z][\w'.-]*)(?:[ ,]+[A-Z][\w'.-]*)*)/);
-      if (m) {
+      if (m && !NON_PLACE.has(m[1].split(/[ ,]+/)[0].toLowerCase())) {
         loc = emptyLocation(m[1].replace(/[ ,]+$/, ""));
         query = query.replace(m[0], " ");
       }
@@ -341,31 +411,40 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
   });
 
   // ---- score
-  type Scored = { o: Opportunity; loc: number; q: number };
+  // Strong signals (skills, ways other than plain "volunteer", other keywords) decide
+  // whether a listing matches. Weak signals ("volunteer", disaster names, remote
+  // phrasing) only affect ranking.
+  const isWeak = (t: string) =>
+    WAY_WORDS[t] === "volunteer" || WAY_WORDS[t] === "volunteer_remote" || Boolean(DISASTER_WORDS[t]);
+  const strongKeywords = keywords.filter((t) => !isWeak(t) && (WAY_WORDS[t] || SKILL_WORDS[t] || t.length > 2));
+
+  type Scored = { o: Opportunity; loc: number; strong: number; q: number };
   const scored: Scored[] = filtered.map((o) => {
     const hay = haystack(o);
-    let q = 0;
+    let strong = 0;
+    let weak = 0;
+    if (remoteOnly && o.waysToHelp.includes("volunteer_remote")) weak += 3;
     for (const t of keywords) {
       const way = WAY_WORDS[t];
       if (way === "volunteer") {
-        if (o.waysToHelp.some((w) => w.startsWith("volunteer"))) q += 1;
+        if (o.waysToHelp.some((w) => w.startsWith("volunteer"))) weak += 1;
       } else if (way === "volunteer_remote") {
-        if (o.waysToHelp.includes("volunteer_remote")) q += 3;
-        else if (o.remoteFriendly) q += 2;
+        if (o.waysToHelp.includes("volunteer_remote")) weak += 3;
+        else if (o.remoteFriendly) weak += 2;
       } else if (way) {
-        if (o.waysToHelp.includes(way)) q += 3;
+        if (o.waysToHelp.includes(way)) strong += 3;
       }
       const tags = SKILL_WORDS[t];
-      if (tags && o.tags.some((tag) => tags.includes(tag))) q += 3;
+      if (tags && o.tags.some((tag) => tags.includes(tag))) strong += 3;
       const d = DISASTER_WORDS[t];
-      if (d && o.disaster === d) q += 2;
-      if (!way && !tags && !d && t.length > 2 && new RegExp(`\\b${t.replace(/[^a-z0-9]/g, "")}`).test(hay)) q += 1;
+      if (d && o.disaster === d) weak += 2;
+      if (!way && !tags && !d && t.length > 2 && new RegExp(`\\b${t.replace(/[^a-z0-9]/g, "")}`).test(hay)) strong += 1;
     }
-    return { o, loc: loc ? locationScore(o, loc) : 0, q };
+    return { o, loc: loc ? locationScore(o, loc) : 0, strong, q: strong + weak };
   });
 
   let matches = scored;
-  if (keywords.length) matches = matches.filter((s) => s.q > 0);
+  if (strongKeywords.length) matches = matches.filter((s) => s.strong > 0);
   const queryMatches = matches.length;
   if (loc) matches = matches.filter((s) => s.loc > 0);
 
@@ -397,7 +476,7 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
       .sort((a, b) => Number(b.waysToHelp.includes("volunteer_remote")) - Number(a.waysToHelp.includes("volunteer_remote")) || a.id.localeCompare(b.id))
       .slice(0, limit)
       .map(toHit);
-    const unmatchedSkill = keywords.length && queryMatches === 0 ? ` No listing mentions "${keywords.join(" ")}" specifically.` : "";
+    const unmatchedSkill = strongKeywords.length && queryMatches === 0 ? ` No listing mentions "${strongKeywords.join(" ")}" specifically.` : "";
     out.suggestion =
       `Relief Index has no published listings near "${loc.raw}". V0 covers only Hurricane Helene (western North Carolina), Hurricane Isaias (Florida Panhandle) and the Texas floods (San Angelo).${unmatchedSkill} ` +
       (alternatives.length
@@ -414,7 +493,7 @@ export function searchOpportunities(input: SearchInput, opts: { ref?: string } =
   }
 
   const parts: string[] = [];
-  if (keywords.length) parts.push(`no listing matched "${keywords.join(" ")}"`);
+  if (strongKeywords.length) parts.push(`no listing matched "${strongKeywords.join(" ")}"`);
   if (ways.length) parts.push(`way to help: ${ways.map((w) => WAY_LABELS[w]).join(", ")}`);
   if (disaster) parts.push(`disaster: ${disaster}`);
   if (remoteOnly) parts.push("remote-friendly only");

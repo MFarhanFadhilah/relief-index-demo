@@ -56,7 +56,7 @@ check("caveat present", typeof r.caveat === "string" && r.caveat.includes("Do no
 
 r = data(await call("search_opportunities", { query: "I'm a carpenter near Asheville with a free week next month. How can I help with Hurricane Helene recovery?" }));
 console.log(`  natural-language carpenter prompt → ${r.total}, top: ${r.results.slice(0, 3).map((x) => x.id).join(", ")}`);
-check("natural-language carpenter prompt returns construction first", r.results[0]?.requirements !== undefined && r.total > 0);
+check("natural-language carpenter prompt → construction-tagged Helene only", r.total > 0 && !r.results.some((x) => ["ri-008", "ri-014", "ri-017", "ri-019"].includes(x.id)));
 
 r = data(await call("search_opportunities", { remote_only: true }));
 console.log(`  remote_only → ${r.results.map((x) => x.id).join(", ")}`);
@@ -74,6 +74,17 @@ check("donate_supplies → honest empty state", r.total === 0 && /No verified su
 
 r = data(await call("search_opportunities", { query: "underwater basket weaving" }));
 check("no-match query → 0 results + broaden suggestion (no padding)", r.total === 0 && /broader|fewer/i.test(r.suggestion ?? ""));
+
+// ---- P1 review fixes
+r = data(await call("search_opportunities", { query: "I can only help remotely. Are there disaster relief volunteer roles I can do from home?" }));
+console.log(`  remote demo prompt → ${r.total}: ${r.results.map((x) => x.id).join(", ")}`);
+check("P1 remote prompt → only remote-friendly, ri-001 first", r.total > 0 && r.results.every((x) => x.remoteFriendly) && r.results[0].id === "ri-001" && r.interpreted.remoteOnly === true);
+r = data(await call("search_opportunities", { query: "carpenter helene" }));
+check("P1 'carpenter helene' → all Hurricane Helene", r.total > 0 && r.results.every((x) => x.disaster === "Hurricane Helene"));
+r = data(await call("search_opportunities", { query: "I lost my house in Helene and need food and shelter" }));
+check("P1 survivor → audience survivor, 0 results, referral, no alternatives", r.audience === "survivor" && r.total === 0 && !r.alternatives && /call or text 211/.test(r.suggestion ?? ""));
+r = data(await call("search", { query: "I lost my house in Helene and need food and shelter" }));
+check("P1 survivor via ChatGPT search → empty results + referral", r.results.length === 0 && r.audience === "survivor" && /211/.test(r.message ?? ""));
 
 const bad = await call("search_opportunities", { ways_to_help: ["teleport"] }).catch((e) => ({ thrown: e }));
 check("invalid enum is rejected", Boolean(bad.thrown) || bad.isError === true);

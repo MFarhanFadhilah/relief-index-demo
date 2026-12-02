@@ -128,6 +128,7 @@ const handler = createMcpHandler(
         return reply({
           results: r.results.map(toResult),
           total: r.total,
+          ...(r.audience ? { audience: r.audience } : {}),
           ...(r.suggestion ? { suggestion: r.suggestion } : {}),
           ...(r.alternatives ? { alternatives: r.alternatives.map(toResult) } : {}),
           interpreted: r.interpreted,
@@ -183,6 +184,7 @@ const handler = createMcpHandler(
         const r = searchOpportunities({ query, limit: MAX_LIMIT }, { ref: REF });
         return reply({
           results: r.results.map((o) => ({ id: o.id, title: `${o.title} — ${o.organization}`, url: o.url })),
+          ...(r.audience ? { audience: r.audience, message: r.suggestion } : {}),
         });
       },
     );

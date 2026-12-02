@@ -3,7 +3,7 @@ import OpportunityCard, { shortArea } from "@/components/OpportunityCard";
 import StatusBadge from "@/components/StatusBadge";
 import { getOpportunity } from "@/lib/opportunities";
 import { searchOpportunities } from "@/lib/search";
-import { CASH_NOTE } from "@/lib/site";
+import { CASH_NOTE, SURVIVOR_REFERRAL } from "@/lib/site";
 import { DISASTERS, DISASTER_SHORT, WAYS_TO_HELP, WAY_LABELS, type WayToHelp } from "@/lib/types";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -114,6 +114,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
             {filtered && <Link href="/#explore" className="text-teal underline-offset-2 hover:underline">Clear all</Link>}
           </div>
         </form>
+        <p className="mt-2 text-sm text-muted">
+          Need help yourself after a disaster? Call or text <strong className="text-navy">211</strong> or visit{" "}
+          <a href="https://www.disasterassistance.gov/" className="font-semibold text-teal underline" target="_blank" rel="noopener noreferrer">DisasterAssistance.gov</a>.
+        </p>
 
         <nav aria-label="Filter by way to help" className="mt-4 flex flex-wrap gap-2">
           {[undefined, ...WAYS_TO_HELP].map((w) => {
@@ -154,7 +158,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
           </ul>
         ) : (
           <div className="mt-4 rounded-2xl border border-amber-line bg-amber-panel p-5">
-            {way === "donate_supplies" ? (
+            {res.audience === "survivor" ? (
+              <>
+                <p className="font-semibold text-navy">It sounds like you may need help yourself.</p>
+                <p className="mt-1 text-sm text-navy">{SURVIVOR_REFERRAL}</p>
+              </>
+            ) : way === "donate_supplies" ? (
               <>
                 <p className="font-semibold text-navy">No verified supply requests right now. Organizations often prefer cash; confirm before shipping anything.</p>
                 <p className="mt-1 text-sm text-muted">{CASH_NOTE} <Link className="font-semibold text-teal underline" href={hrefWith(sp, { way: "donate_money" })}>See donation options →</Link></p>

@@ -19,3 +19,6 @@ export const NO_SELF_DEPLOY =
   "Do not travel, ship supplies, or show up without confirming with the organization.";
 
 export const CASH_NOTE = "Cash donations are often more useful than unsolicited goods.";
+
+export const SURVIVOR_REFERRAL =
+  "Relief Index lists ways to help others, not assistance for survivors. If you need help: call or text 211, apply at DisasterAssistance.gov (FEMA, 1-800-621-3362), or call 911 in an emergency.";
